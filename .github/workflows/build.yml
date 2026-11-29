@@ -1,0 +1,49 @@
+
+name: Build Flutter Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Flutter Project
+        run: flutter create --project-name chat_app --platforms android build_src
+
+      - name: Copy Chat App Code
+        run: cp lib/main.dart build_src/lib/main.dart
+
+      - name: Install Dependencies
+        working-directory: build_src
+        run: |
+          flutter pub add firebase_core firebase_auth cloud_firestore firebase_storage image_picker url_launcher
+
+      - name: Build Release APK
+        working-directory: build_src
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flutter-Chat-App-APK
+          path: build_src/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
